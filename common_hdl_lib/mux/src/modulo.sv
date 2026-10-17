@@ -36,17 +36,17 @@ module modulo_barrett #(
             assign data_o = data_i[$clog2(MODULUS)-1:0];
 
         end else begin : gen_barrett
-            logic [2*DATA_WIDTH-1:0] product_w;
-            logic [DATA_WIDTH-1:0]   quotient_w;
-            logic [DATA_WIDTH-1:0]   remainder_w;
+            logic [2*DATA_WIDTH-1:0] product;
+            logic [DATA_WIDTH-1:0]   quotient;
+            logic [DATA_WIDTH-1:0]   remainder;
 
-            assign product_w   = {{DATA_WIDTH{1'b0}}, data_i} *
-                                  {{DATA_WIDTH{1'b0}}, MAGIC};
-            assign quotient_w  = product_w[2*DATA_WIDTH-1:DATA_WIDTH];
-            assign remainder_w = data_i - quotient_w * MODULUS;
+            assign product   = {{DATA_WIDTH{1'b0}}, data_i} *
+                               {{DATA_WIDTH{1'b0}}, MAGIC};
+            assign quotient  = product[2*DATA_WIDTH-1:DATA_WIDTH];
+            assign remainder = data_i - quotient * MODULUS;
 
-            assign data_o = (remainder_w >= MODULUS) ? remainder_w - MODULUS
-                                                     : remainder_w;
+            assign data_o = (remainder >= MODULUS) ? remainder - MODULUS
+                                                   : remainder;
         end
     endgenerate
 

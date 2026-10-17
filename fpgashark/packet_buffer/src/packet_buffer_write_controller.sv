@@ -37,7 +37,7 @@ module packet_buffer_write_controller #(
 
     logic [FIFO_FILL_LEVEL_COUNTER_WIDTH - 1:0]  fifo_fill_level_r [NUM_LANES - 1:0];
     logic [AXI_TRANSACTIONS_COUNTER_WIDTH - 1:0] axi_transactions_counter_r;
-    logic [LANE_SELECT_IDX_WIDTH - 1:0]          lane_sel_idx_w;
+    logic [LANE_SELECT_IDX_WIDTH - 1:0]          lane_sel_idx;
     logic [LANE_SELECT_IDX_WIDTH - 1:0]          lane_sel_idx_r;
     logic                                        lane_wr_valid_r;
     logic                                        input_ready_r;
@@ -51,7 +51,7 @@ module packet_buffer_write_controller #(
         .INPUT_WIDTH (FIFO_FILL_LEVEL_COUNTER_WIDTH)
     ) vector_muxcy_i (
         .data_i  (fifo_fill_level_r),
-        .muxcy_o (lane_sel_idx_w)
+        .muxcy_o (lane_sel_idx)
     );
 
     assign lane_sel_o      = lane_sel_idx_r;
@@ -61,10 +61,10 @@ module packet_buffer_write_controller #(
     // Latch the FIFO value
     always @(posedge clk_i) begin
         if (axi_transactions_counter_r == 0) begin
-            lane_sel_idx_r <= lane_sel_idx_w;
+            lane_sel_idx_r <= lane_sel_idx;
         end
 
-        if (fifo_fill_level_r[lane_sel_idx_w] < FIFO_DEPTH) begin
+        if (fifo_fill_level_r[lane_sel_idx] < FIFO_DEPTH) begin
             lane_wr_valid_r <= input_valid_i;
             input_ready_r   <= 1'b1;
         end else begin

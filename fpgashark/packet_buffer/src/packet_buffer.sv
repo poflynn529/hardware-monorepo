@@ -22,20 +22,20 @@ module packet_buffer #(
 localparam NUM_BUFFER_LANES      = AXI_WIDTH / OUTPUT_WIDTH;
 localparam LANE_SELECT_IDX_WIDTH = $clog2(NUM_BUFFER_LANES);
 
-logic [AXI_WIDTH - 1:0] tdata_buffered_w;
-logic                   tvalid_buffered_w;
-logic                   tready_w;
-logic                   tlast_buffered_w;
+logic [AXI_WIDTH - 1:0] tdata_buffered;
+logic                   tvalid_buffered;
+logic                   tready;
+logic                   tlast_buffered;
 
 logic [AXI_WIDTH - 1:0] tdata_r;
 
-logic [OUTPUT_WIDTH - 1:0]          lane_data_w [NUM_BUFFER_LANES];
-logic                               fifo_empty_w [NUM_BUFFER_LANES];
-logic                               lane_read_en_w [NUM_BUFFER_LANES];
-logic                               lane_write_en_w [NUM_BUFFER_LANES];
-logic                               lane_skid_ready_w [NUM_BUFFER_LANES];
-logic [LANE_SELECT_IDX_WIDTH - 1:0] lane_sel_idx_w;
-logic                               lane_sel_valid_w;
+logic [OUTPUT_WIDTH - 1:0]          lane_data [NUM_BUFFER_LANES];
+logic                               fifo_empty [NUM_BUFFER_LANES];
+logic                               lane_read_en [NUM_BUFFER_LANES];
+logic                               lane_write_en [NUM_BUFFER_LANES];
+logic                               lane_skid_ready [NUM_BUFFER_LANES];
+logic [LANE_SELECT_IDX_WIDTH - 1:0] lane_sel_idx;
+logic                               lane_sel_valid;
 
 // Register data on input to the module.
 axi4s_skid_buffer #(
@@ -51,10 +51,10 @@ axi4s_skid_buffer #(
     .m_tlast_i  (tlast_i),
 
     // Downstream (Slave Side)
-    .s_tdata_o  (tdata_buffered_w),
-    .s_tvalid_o (tvalid_buffered_w),
-    .s_tready_i (tready_w),
-    .s_tlast_o  (tlast_buffered_w)
+    .s_tdata_o  (tdata_buffered),
+    .s_tvalid_o (tvalid_buffered),
+    .s_tready_i (tready),
+    .s_tlast_o  (tlast_buffered)
 );
 
 packet_buffer_write_controller #(
@@ -67,33 +67,33 @@ packet_buffer_write_controller #(
 ) write_controller_i (
     .clk_i            (clk_i),
     .rst_i            (rst_i),
-    .header_i         (unpack(tdata_buffered_w[AXI_WIDTH - 1:AXI_WIDTH - PACKET_HEADER_T_WIDTH])),
-    .input_valid_i    (tvalid_buffered_w),
-    .input_last_i     (tlast_buffered_w),
+    .header_i         (unpack(tdata_buffered[AXI_WIDTH - 1:AXI_WIDTH - PACKET_HEADER_T_WIDTH])),
+    .input_valid_i    (tvalid_buffered),
+    .input_last_i     (tlast_buffered),
     .output_ready_i   (pkt_tready_i),
     .output_valid_i   (pkt_tvalid_o),
-    .input_ready_o    (tready_w),
-    .lane_sel_o       (lane_sel_idx_w),
-    .lane_sel_valid_o (lane_sel_valid_w)
+    .input_ready_o    (tready),
+    .lane_sel_o       (lane_sel_idx),
+    .lane_sel_valid_o (lane_sel_valid)
 );
 
 // Register the data again while the write controller decides where to send it.
 always @(posedge clk_i) begin
-    tdata_r <= tdata_buffered_w;
+    tdata_r <= tdata_buffered;
 end
 
 always_comb begin
     for (int i = 0; i < NUM_BUFFER_LANES; i++) begin
-        lane_write_en_w[i] = 0;
+        lane_write_en[i] = 0;
     end
 
-    if (lane_sel_valid_w) lane_write_en_w[lane_sel_idx_w] = 1;
+    if (lane_sel_valid) lane_write_en[lane_sel_idx] = 1;
 end
 
 generate
     for (genvar i = 0; i < NUM_BUFFER_LANES; i++) begin : g_buffer_lanes
         
-        assign lane_read_en_w[i] = !fifo_empty_w[i] && lane_skid_ready_w[i];
+        assign lane_read_en[i] = !fifo_empty[i] && lane_skid_ready[i];
 
         fifo36e2_wrapper #(
             .WRITE_WIDTH(AXI_WIDTH),
@@ -104,11 +104,11 @@ generate
         ) fifo_i (
             .clk_i(clk_i),
             .rst_i(rst_i),
-            .write_en_i(lane_write_en_w[i]),
-            .read_en_i(lane_read_en_w[i]),
+            .write_en_i(lane_write_en[i]),
+            .read_en_i(lane_read_en[i]),
             .data_i(tdata_r),
-            .data_o(lane_data_w[i]),
-            .empty_o(fifo_empty_w[i])
+            .data_o(lane_data[i]),
+            .empty_o(fifo_empty[i])
         );
 
         // Register egress data from the FIFOs.
@@ -119,9 +119,9 @@ generate
             .rst_i      (rst_i),
 
             // Upstream (Master Side)
-            .m_tdata_i  (lane_data_w[i][OUTPUT_WIDTH-1:0]),
-            .m_tvalid_i (!fifo_empty_w[i]),
-            .m_tready_o (lane_skid_ready_w[i]),
+            .m_tdata_i  (lane_data[i][OUTPUT_WIDTH-1:0]),
+            .m_tvalid_i (!fifo_empty[i]),
+            .m_tready_o (lane_skid_ready[i]),
             .m_tlast_i  (0),
 
             // Downstream (Slave Side)
