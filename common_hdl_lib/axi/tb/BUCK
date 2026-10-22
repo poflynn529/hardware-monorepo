@@ -23,3 +23,14 @@ cocotb_test(
         "/home/poflynn/src/hardware-monorepo/common_hdl_lib/axi/tb",
     ],
 )
+
+rust_binary(
+    name = "axi4s_skid_buffer_demo",
+    srcs = ["axi4s_skid_buffer_tb.rs"],
+    crate_root = "axi4s_skid_buffer_tb.rs",
+    edition = "2021",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":axi4s_skid_buffer_rs_dut",
+    ],
+)
