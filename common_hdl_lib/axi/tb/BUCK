@@ -25,10 +25,11 @@ cocotb_test(
 )
 
 rust_binary(
-    name = "axi4s_skid_buffer_demo",
+    name = "axi4s_skid_buffer_tb",
     srcs = ["axi4s_skid_buffer_tb.rs"],
     crate_root = "axi4s_skid_buffer_tb.rs",
     edition = "2021",
+    rustc_flags = ["-Copt-level=3"],
     visibility = ["PUBLIC"],
     deps = [
         ":axi4s_skid_buffer_rs_dut",

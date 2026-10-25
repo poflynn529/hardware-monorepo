@@ -13,7 +13,6 @@ def _generate_source_order(ctx, sources, include_dirs, source_order):
         slang_order_cmd(sources, include_dirs, ctx.attrs.top_module, source_order.as_output()),
         category = "sv_order",
     )
-
 def _add_design_args(args, ctx, include_dirs, blackboxes):
     args.extend(ctx.attrs.compile_args)
     for key, value in ctx.attrs.parameters.items():
@@ -160,7 +159,7 @@ def _generate_verilator_ffi(ctx: AnalysisContext, model: VerilatorModelInfo) -> 
             ),
             cmd_args(
                 cmd_args(
-                    "g++ -std=c++17 -fPIC -I",
+                    "g++ -std=c++17 -O3 -fPIC -I",
                     model.include_dir,
                     "-I$VERILATOR_ROOT/include -I$VERILATOR_ROOT/include/vltstd",
                     "-c",
@@ -172,11 +171,11 @@ def _generate_verilator_ffi(ctx: AnalysisContext, model: VerilatorModelInfo) -> 
                 delimiter = "",
             ),
             "PIDS=$!",
-            "g++ -std=c++17 -fPIC -I$VERILATOR_ROOT/include -I$VERILATOR_ROOT/include/vltstd -c $VERILATOR_ROOT/include/verilated.cpp -o $WORK/verilated.o &",
+            "g++ -std=c++17 -O3 -fPIC -I$VERILATOR_ROOT/include -I$VERILATOR_ROOT/include/vltstd -c $VERILATOR_ROOT/include/verilated.cpp -o $WORK/verilated.o &",
             "PIDS=\"$PIDS $!\"",
-            "g++ -std=c++17 -fPIC -I$VERILATOR_ROOT/include -I$VERILATOR_ROOT/include/vltstd -c $VERILATOR_ROOT/include/verilated_threads.cpp -o $WORK/verilated_threads.o &",
+            "g++ -std=c++17 -O3 -fPIC -I$VERILATOR_ROOT/include -I$VERILATOR_ROOT/include/vltstd -c $VERILATOR_ROOT/include/verilated_threads.cpp -o $WORK/verilated_threads.o &",
             "PIDS=\"$PIDS $!\"",
-            "g++ -std=c++17 -fPIC -I$VERILATOR_ROOT/include -I$VERILATOR_ROOT/include/vltstd -c $VERILATOR_ROOT/include/verilated_fst_c.cpp -o $WORK/verilated_fst_c.o &",
+            "g++ -std=c++17 -O3 -fPIC -I$VERILATOR_ROOT/include -I$VERILATOR_ROOT/include/vltstd -c $VERILATOR_ROOT/include/verilated_fst_c.cpp -o $WORK/verilated_fst_c.o &",
             "PIDS=\"$PIDS $!\"",
             "for PID in $PIDS; do wait $PID; done",
             "ar rcs $WORK/ffi.a $WORK/ffi.o $WORK/verilated.o $WORK/verilated_threads.o $WORK/verilated_fst_c.o",
@@ -234,7 +233,6 @@ def verilator_model(name, visibility = [], **kwargs):
         ],
         visibility = visibility,
     )
-
     native.rust_library(
         name = binding_name + "_rs_dut",
         mapped_srcs = {

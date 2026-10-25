@@ -104,7 +104,7 @@ cargo.rust_library(
     visibility = [],
     deps = [
         ":heck-0.5.0",
-        ":proc-macro2-1.0.106",
+        ":proc-macro2-1.0.107",
         ":quote-1.0.47",
         ":syn-3.0.9",
     ],
@@ -207,36 +207,36 @@ cargo.rust_library(
 )
 
 http_archive(
-    name = "proc-macro2-1.0.106.crate",
-    sha256 = "8fd00f0bb2e90d81d1044c2b32617f68fcb9fa3bb7640c23e9c748e53fb30934",
-    strip_prefix = "proc-macro2-1.0.106",
-    urls = ["https://static.crates.io/crates/proc-macro2/1.0.106/download"],
+    name = "proc-macro2-1.0.107.crate",
+    sha256 = "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9",
+    strip_prefix = "proc-macro2-1.0.107",
+    urls = ["https://static.crates.io/crates/proc-macro2/1.0.107/download"],
     visibility = [],
 )
 
 cargo.rust_library(
-    name = "proc-macro2-1.0.106",
-    srcs = [":proc-macro2-1.0.106.crate"],
+    name = "proc-macro2-1.0.107",
+    srcs = [":proc-macro2-1.0.107.crate"],
     crate = "proc_macro2",
-    crate_root = "proc-macro2-1.0.106.crate/src/lib.rs",
+    crate_root = "proc-macro2-1.0.107.crate/src/lib.rs",
     edition = "2021",
     env = {
-        "OUT_DIR": "$(location :proc-macro2-1.0.106-build-script-run[out_dir])",
+        "OUT_DIR": "$(location :proc-macro2-1.0.107-build-script-run[out_dir])",
     },
     features = [
         "default",
         "proc-macro",
     ],
-    rustc_flags = ["@$(location :proc-macro2-1.0.106-build-script-run[rustc_flags])"],
+    rustc_flags = ["@$(location :proc-macro2-1.0.107-build-script-run[rustc_flags])"],
     visibility = [],
-    deps = [":unicode-ident-1.0.24"],
+    deps = [":unicode-ident-1.0.27"],
 )
 
 cargo.rust_binary(
-    name = "proc-macro2-1.0.106-build-script-build",
-    srcs = [":proc-macro2-1.0.106.crate"],
+    name = "proc-macro2-1.0.107-build-script-build",
+    srcs = [":proc-macro2-1.0.107.crate"],
     crate = "build_script_build",
-    crate_root = "proc-macro2-1.0.106.crate/build.rs",
+    crate_root = "proc-macro2-1.0.107.crate/build.rs",
     edition = "2021",
     features = [
         "default",
@@ -246,14 +246,14 @@ cargo.rust_binary(
 )
 
 buildscript_run(
-    name = "proc-macro2-1.0.106-build-script-run",
+    name = "proc-macro2-1.0.107-build-script-run",
     package_name = "proc-macro2",
-    buildscript_rule = ":proc-macro2-1.0.106-build-script-build",
+    buildscript_rule = ":proc-macro2-1.0.107-build-script-build",
     features = [
         "default",
         "proc-macro",
     ],
-    version = "1.0.106",
+    version = "1.0.107",
 )
 
 http_archive(
@@ -275,7 +275,7 @@ cargo.rust_library(
         "proc-macro",
     ],
     visibility = [],
-    deps = [":proc-macro2-1.0.106"],
+    deps = [":proc-macro2-1.0.107"],
 )
 
 http_archive(
@@ -401,25 +401,25 @@ cargo.rust_library(
     ],
     visibility = [],
     deps = [
-        ":proc-macro2-1.0.106",
+        ":proc-macro2-1.0.107",
         ":quote-1.0.47",
-        ":unicode-ident-1.0.24",
+        ":unicode-ident-1.0.27",
     ],
 )
 
 http_archive(
-    name = "unicode-ident-1.0.24.crate",
-    sha256 = "e6e4313cd5fcd3dad5cafa179702e2b244f760991f45397d14d4ebf38247da75",
-    strip_prefix = "unicode-ident-1.0.24",
-    urls = ["https://static.crates.io/crates/unicode-ident/1.0.24/download"],
+    name = "unicode-ident-1.0.27.crate",
+    sha256 = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563",
+    strip_prefix = "unicode-ident-1.0.27",
+    urls = ["https://static.crates.io/crates/unicode-ident/1.0.27/download"],
     visibility = [],
 )
 
 cargo.rust_library(
-    name = "unicode-ident-1.0.24",
-    srcs = [":unicode-ident-1.0.24.crate"],
+    name = "unicode-ident-1.0.27",
+    srcs = [":unicode-ident-1.0.27.crate"],
     crate = "unicode_ident",
-    crate_root = "unicode-ident-1.0.24.crate/src/lib.rs",
+    crate_root = "unicode-ident-1.0.27.crate/src/lib.rs",
     edition = "2021",
     visibility = [],
 )
