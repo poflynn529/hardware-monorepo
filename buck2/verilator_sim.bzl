@@ -242,6 +242,7 @@ def verilator_model(name, visibility = [], **kwargs):
         edition = "2021",
         deps = [
             ":" + binding_name + "_ffi",
+            "//testbench_lib/framework:simulation",
             "//testbench_lib/framework:verilator_ports",
         ],
         visibility = visibility,

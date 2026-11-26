@@ -33,5 +33,7 @@ rust_binary(
     visibility = ["PUBLIC"],
     deps = [
         ":axi4s_skid_buffer_rs_dut",
+        "//testbench_lib/framework:simulation",
+        "third_party//rust:rand",
     ],
 )

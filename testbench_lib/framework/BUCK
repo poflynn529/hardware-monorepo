@@ -18,3 +18,25 @@ rust_library(
     edition = "2021",
     visibility = ["PUBLIC"],
 )
+
+rust_library(
+    name = "simulation",
+    srcs = [
+        "clock.rs",
+        "common.rs",
+        "driver.rs",
+        "environment.rs",
+        "monitor.rs",
+        "reset.rs",
+        "scoreboard.rs",
+        "utils.rs",
+    ],
+    crate_root = "environment.rs",
+    edition = "2021",
+    rustc_flags = ["-Copt-level=3"],
+    visibility = ["PUBLIC"],
+    deps = [
+        ":verilator_ports",
+        "third_party//rust:rand",
+    ],
+)
