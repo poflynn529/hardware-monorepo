@@ -44,7 +44,6 @@ def _generate_verilator_cpp(ctx, sources, blackboxes, include_dirs, source_order
     args = [
         "verilator",
         "-cc",
-        "--vpi",
         "--public-flat-rw",
         "--prefix",
         "Vtop",
@@ -59,6 +58,8 @@ def _generate_verilator_cpp(ctx, sources, blackboxes, include_dirs, source_order
         "-f",
         source_order,
     ]
+    if ctx.attrs.vpi:
+        args.append("--vpi")
     if ctx.attrs.trace:
         args.extend(["--trace", "--trace-fst", "--trace-structs"])
     _add_design_args(args, ctx, include_dirs, blackboxes)
@@ -89,6 +90,8 @@ def _compile_verilator_model(ctx, generated_dir, lib):
     )
 
 def _verilator_model_impl(ctx: AnalysisContext) -> list[Provider]:
+    if ctx.attrs.vpi_access and not ctx.attrs.vpi:
+        fail("vpi_access requires vpi")
     lib = ctx.actions.declare_output("Vtop__ALL.a")
     generated_dir = ctx.actions.declare_output("generated", dir = True)
     source_order = ctx.actions.declare_output("sv_order.txt")
@@ -130,6 +133,8 @@ _verilator_model = rule(
         "compile_args": attrs.list(attrs.string(), default = []),
         "build_jobs": attrs.int(default = 4),
         "trace": attrs.bool(default = True),
+        "vpi": attrs.bool(default = True),
+        "vpi_access": attrs.bool(default = False),
         "generator": attrs.exec_dep(default = "//testbench_lib/framework:verilator_ffi_generator"),
     },
 )
@@ -140,6 +145,24 @@ def _generate_verilator_ffi(ctx: AnalysisContext, model: VerilatorModelInfo) -> 
     generated_cpp = ctx.actions.declare_output("verilator_ffi.cpp")
     rust_bindings = ctx.actions.declare_output("verilator_bindings.rs")
 
+    generator_args = cmd_args(
+        ctx.attrs.generator[RunInfo],
+        model.json_ast,
+        model.top_module,
+        "Vtop",
+        generated_cpp.as_output(),
+        rust_bindings.as_output(),
+        delimiter = " ",
+    )
+    if ctx.attrs.vpi_access:
+        generator_args.add("--vpi")
+
+    vpi_compile = ""
+    vpi_object = ""
+    if ctx.attrs.vpi_access:
+        vpi_compile = "g++ -std=c++17 -O3 -fPIC -I$VERILATOR_ROOT/include -I$VERILATOR_ROOT/include/vltstd -c $VERILATOR_ROOT/include/verilated_vpi.cpp -o $WORK/verilated_vpi.o &\nPIDS=\"$PIDS $!\""
+        vpi_object = " $WORK/verilated_vpi.o"
+
     script = ctx.actions.write(
         "build_verilator_ffi.sh",
         cmd_args(
@@ -148,15 +171,7 @@ def _generate_verilator_ffi(ctx: AnalysisContext, model: VerilatorModelInfo) -> 
             "WORK=$(mktemp -d)",
             "trap 'rm -rf \"$WORK\"' EXIT",
             "VERILATOR_ROOT=$(verilator --getenv VERILATOR_ROOT)",
-            cmd_args(
-                ctx.attrs.generator[RunInfo],
-                model.json_ast,
-                model.top_module,
-                "Vtop",
-                generated_cpp.as_output(),
-                rust_bindings.as_output(),
-                delimiter = " ",
-            ),
+            generator_args,
             cmd_args(
                 cmd_args(
                     "g++ -std=c++17 -O3 -fPIC -I",
@@ -177,8 +192,9 @@ def _generate_verilator_ffi(ctx: AnalysisContext, model: VerilatorModelInfo) -> 
             "PIDS=\"$PIDS $!\"",
             "g++ -std=c++17 -O3 -fPIC -I$VERILATOR_ROOT/include -I$VERILATOR_ROOT/include/vltstd -c $VERILATOR_ROOT/include/verilated_fst_c.cpp -o $WORK/verilated_fst_c.o &",
             "PIDS=\"$PIDS $!\"",
+            vpi_compile,
             "for PID in $PIDS; do wait $PID; done",
-            "ar rcs $WORK/ffi.a $WORK/ffi.o $WORK/verilated.o $WORK/verilated_threads.o $WORK/verilated_fst_c.o",
+            "ar rcs $WORK/ffi.a $WORK/ffi.o $WORK/verilated.o $WORK/verilated_threads.o $WORK/verilated_fst_c.o{}".format(vpi_object),
             cmd_args("cp $WORK/ffi.a", ffi_lib.as_output(), delimiter = " "),
             delimiter = "\n",
         ),
@@ -213,7 +229,7 @@ def _generate_verilator_ffi(ctx: AnalysisContext, model: VerilatorModelInfo) -> 
 
     return lib, rust_bindings
 
-def verilator_model(name, visibility = [], **kwargs):
+def verilator_model(name, visibility = [], rust_crate = None, **kwargs):
     _verilator_model(
         name = name,
         visibility = visibility,
@@ -235,6 +251,7 @@ def verilator_model(name, visibility = [], **kwargs):
     )
     native.rust_library(
         name = binding_name + "_rs_dut",
+        crate = rust_crate if rust_crate else binding_name + "_rs_dut",
         mapped_srcs = {
             ":{}[rust_bindings]".format(name): "lib.rs",
         },

@@ -1,6 +1,7 @@
 mod clock;
 mod common;
 mod driver;
+mod event_simulator;
 mod monitor;
 mod reset;
 mod scoreboard;
@@ -155,6 +156,10 @@ where
         }
     }
 
+    pub fn run_event_driven(self) -> SimulationResult<usize> {
+        event_simulator::run(self)
+    }
+
     fn init(&mut self) {
         for clock in &mut self.clocks {
             clock.init();
@@ -229,5 +234,99 @@ where
         if reset_changed {
             self.model.eval();
         }
+    }
+}
+
+impl<Model, Clock, DriverP, MonitorP, ScoreboardP> event_simulator::EventEnvironment
+    for Environment<Model, Clock, DriverP, MonitorP, ScoreboardP>
+where
+    Model: SimulationModel,
+    Clock: Copy + Eq,
+    DriverP: DriverProtocol,
+    MonitorP: MonitorProtocol,
+    ScoreboardP: Scoreboard<
+        DriverTransaction = DriverP::Transaction,
+        MonitorTransaction = MonitorP::Transaction,
+    >,
+{
+    fn init(&mut self) {
+        for clock in &mut self.clocks {
+            clock.init();
+        }
+        for (reset, _) in &mut self.resets {
+            reset.init();
+        }
+    }
+
+    fn clock_count(&self) -> usize {
+        self.clocks.len()
+    }
+
+    fn next_event(&self, rising: &mut [bool]) -> usize {
+        self.next_clock_event(rising)
+    }
+
+    fn before_clock_event(
+        &mut self,
+        event: &event_simulator::ClockEvent<'_>,
+    ) -> SimulationResult<bool> {
+        self.process_agents(event.time, event.rising)
+    }
+
+    fn apply_clock_event(&mut self, event: &event_simulator::ClockEvent<'_>) {
+        for clock in &mut self.clocks {
+            if clock.next_toggle == event.time {
+                clock.toggle();
+            }
+        }
+    }
+
+    fn evaluate(&mut self) {
+        self.model.eval();
+    }
+
+    fn after_clock_event(&mut self, event: &event_simulator::ClockEvent<'_>) -> bool {
+        let mut reset_changed = false;
+        for (reset, clock) in &mut self.resets {
+            if event.rising[*clock] {
+                reset_changed |= reset.on_rising_edge();
+            }
+        }
+        reset_changed
+    }
+
+    fn cycle_clock(&self) -> usize {
+        self.drivers.first().map_or(0, |(_, clock)| *clock)
+    }
+
+    fn check_finished(
+        &self,
+        total_cycles: usize,
+        completed_cycles: usize,
+        driver_done_at: &mut Option<usize>,
+    ) -> SimulationResult<Option<usize>> {
+        if self.drivers.iter().all(|(driver, _)| driver.done())
+            && self.resets.iter().all(|(reset, _)| reset.completed())
+        {
+            if self.scoreboard.done() {
+                return Ok(Some(completed_cycles));
+            }
+            let done_at = *driver_done_at.get_or_insert(total_cycles);
+            if total_cycles - done_at >= self.timeout_cycles {
+                return Err(format!(
+                    "scoreboard drain timed out: {}",
+                    self.scoreboard.describe_state()
+                )
+                .into());
+            }
+        }
+        if total_cycles >= self.max_cycles {
+            return Err(format!(
+                "simulation reached its maximum of {} cycles",
+                self.max_cycles
+            )
+            .into());
+        }
+        Ok(None)
     }
 }

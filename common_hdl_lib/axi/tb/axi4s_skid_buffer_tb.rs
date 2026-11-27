@@ -178,7 +178,7 @@ fn run_test(master_stall: u32, slave_stall: u32) -> SimulationResult<usize> {
         slave_stall,
     ));
 
-    Environment::new(
+    let environment = Environment::new(
         model,
         vec![ClockDriver::new(clock, ports.clk_i, 1, 0)],
         vec![(
@@ -188,8 +188,12 @@ fn run_test(master_stall: u32, slave_stall: u32) -> SimulationResult<usize> {
         vec![(driver, clock)],
         vec![(monitor, clock)],
         InOrderScoreboard::new(NUM_TRANSACTIONS),
-    )
-    .run()
+    );
+    if std::env::var_os("TB_EVENT_DRIVEN").is_some() {
+        environment.run_event_driven()
+    } else {
+        environment.run()
+    }
 }
 
 fn main() -> SimulationResult {

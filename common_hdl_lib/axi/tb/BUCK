@@ -6,7 +6,28 @@ verilator_model(
     top_module = "axi4s_skid_buffer",
     deps = ["//common_hdl_lib/axi:axi4s_skid_buffer"],
     compile_args = ["-Wno-fatal"],
+    rust_crate = "axi4s_skid_buffer_rs_dut",
     visibility = ["PUBLIC"],
+)
+
+verilator_model(
+    name = "axi4s_skid_buffer_no_vpi_model",
+    top_module = "axi4s_skid_buffer",
+    deps = ["//common_hdl_lib/axi:axi4s_skid_buffer"],
+    compile_args = ["-Wno-fatal"],
+    rust_crate = "axi4s_skid_buffer_rs_dut",
+    visibility = ["PUBLIC"],
+    vpi = False,
+)
+
+verilator_model(
+    name = "axi4s_skid_buffer_vpi_access_model",
+    top_module = "axi4s_skid_buffer",
+    deps = ["//common_hdl_lib/axi:axi4s_skid_buffer"],
+    compile_args = ["-Wno-fatal"],
+    rust_crate = "axi4s_skid_buffer_rs_dut",
+    visibility = ["PUBLIC"],
+    vpi_access = True,
 )
 
 cocotb_test(
@@ -33,6 +54,34 @@ rust_binary(
     visibility = ["PUBLIC"],
     deps = [
         ":axi4s_skid_buffer_rs_dut",
+        "//testbench_lib/framework:simulation",
+        "third_party//rust:rand",
+    ],
+)
+
+rust_binary(
+    name = "axi4s_skid_buffer_no_vpi_tb",
+    srcs = ["axi4s_skid_buffer_tb.rs"],
+    crate_root = "axi4s_skid_buffer_tb.rs",
+    edition = "2021",
+    rustc_flags = ["-Copt-level=3"],
+    visibility = ["PUBLIC"],
+    deps = [
+        ":axi4s_skid_buffer_no_vpi_rs_dut",
+        "//testbench_lib/framework:simulation",
+        "third_party//rust:rand",
+    ],
+)
+
+rust_binary(
+    name = "axi4s_skid_buffer_vpi_tb",
+    srcs = ["axi4s_skid_buffer_tb.rs"],
+    crate_root = "axi4s_skid_buffer_tb.rs",
+    edition = "2021",
+    rustc_flags = ["-Copt-level=3"],
+    visibility = ["PUBLIC"],
+    deps = [
+        ":axi4s_skid_buffer_vpi_access_rs_dut",
         "//testbench_lib/framework:simulation",
         "third_party//rust:rand",
     ],

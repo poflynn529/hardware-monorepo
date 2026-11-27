@@ -26,6 +26,7 @@ rust_library(
         "common.rs",
         "driver.rs",
         "environment.rs",
+        "event_simulator.rs",
         "monitor.rs",
         "reset.rs",
         "scoreboard.rs",
