@@ -10,7 +10,7 @@ use std::error::Error;
 
 pub use clock::ClockDriver;
 pub use common::LogicLevel;
-pub use driver::{Driver, DriverProtocol};
+pub use driver::{DelayRange, Driver, DriverProtocol};
 pub use monitor::{Monitor, MonitorProtocol};
 pub use reset::ResetDriver;
 pub use scoreboard::{InOrderScoreboard, Scoreboard};

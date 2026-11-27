@@ -1,14 +1,16 @@
 use axi4s_skid_buffer_rs_dut::{Dut, Input, Output};
 use rand::RngExt;
 use simulation::{
-    init_random, low_bit_mask, with_random, ClockDriver, Driver, DriverProtocol, Environment,
-    InOrderScoreboard, LogicLevel, Monitor, MonitorProtocol, ResetDriver, SimulationResult,
+    init_random, low_bit_mask, with_random, ClockDriver, DelayRange, Driver, DriverProtocol,
+    Environment, InOrderScoreboard, LogicLevel, Monitor, MonitorProtocol, ResetDriver,
+    SimulationResult,
 };
 
 const NUM_TRANSACTIONS: usize = 1_000;
 const MAX_PACKET_SIZE: usize = 64;
 const AXI_BYTE_WIDTH: usize = 8;
 const RESET_CYCLES: usize = 10;
+const PACKET_DELAY: DelayRange = DelayRange::new(0, 10);
 const STALL_PERCENTAGES: [u32; 3] = [0, 10, 95];
 
 type Packet = Vec<u8>;
@@ -166,7 +168,7 @@ fn run_test(master_stall: u32, slave_stall: u32) -> SimulationResult<usize> {
         },
         master_stall,
     );
-    let driver = Driver::new(protocol, packets);
+    let driver = Driver::new(protocol, packets).set_packet_delays(PACKET_DELAY, PACKET_DELAY);
     let monitor = Monitor::new(Axi4sMonitor::new(
         Axi4sSinkPort {
             data: ports.s_tdata_o,
