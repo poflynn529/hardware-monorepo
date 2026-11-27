@@ -1,0 +1,64 @@
+load("//buck2:verilator_sim.bzl", "verilator_model")
+load("//buck2:cocotb_test.bzl", "cocotb_test")
+
+verilator_model(
+    name = "cv32e40p_obi_model",
+    top_module = "cv32e40p_obi_benchmark",
+    deps = ["//common_hdl_lib/riscv:cv32e40p_obi_benchmark"],
+    compile_args = ["-Wno-BLKANDNBLK", "-Wno-fatal"],
+    rust_crate = "cv32e40p_obi_rs_dut",
+    visibility = ["PUBLIC"],
+)
+
+rust_binary(
+    name = "cv32e40p_obi_rust_tb",
+    srcs = [
+        "cv32e40p_obi_tb.rs",
+        "cv32e40p_program.rs",
+    ],
+    crate_root = "cv32e40p_obi_tb.rs",
+    edition = "2021",
+    rustc_flags = ["-Copt-level=3"],
+    deps = [":cv32e40p_obi_rs_dut"],
+)
+
+rust_binary(
+    name = "cv32e40p_rtl_memory_rust_tb",
+    srcs = [
+        "cv32e40p_program.rs",
+        "cv32e40p_rtl_memory_tb.rs",
+    ],
+    crate_root = "cv32e40p_rtl_memory_tb.rs",
+    edition = "2021",
+    rustc_flags = ["-Copt-level=3"],
+    deps = [":cv32e40p_rtl_memory_rs_dut"],
+)
+
+cocotb_test(
+    name = "cv32e40p_obi_cocotb_tb",
+    model = ":cv32e40p_obi_model",
+    test_module = "cv32e40p_obi_tb",
+    cocotb_lib_dir = "/home/poflynn/src/hardware-monorepo/.venv/lib/python3.13/site-packages/cocotb/libs",
+    verilator_cpp = "/home/poflynn/src/hardware-monorepo/.venv/lib/python3.13/site-packages/cocotb/share/lib/verilator/verilator.cpp",
+    venv = "/home/poflynn/src/hardware-monorepo/.venv",
+    python_path = ["/home/poflynn/src/hardware-monorepo/common_hdl_lib/riscv/tb"],
+)
+
+cocotb_test(
+    name = "cv32e40p_rtl_memory_cocotb_tb",
+    model = ":cv32e40p_rtl_memory_model",
+    test_module = "cv32e40p_rtl_memory_tb",
+    cocotb_lib_dir = "/home/poflynn/src/hardware-monorepo/.venv/lib/python3.13/site-packages/cocotb/libs",
+    verilator_cpp = "/home/poflynn/src/hardware-monorepo/.venv/lib/python3.13/site-packages/cocotb/share/lib/verilator/verilator.cpp",
+    venv = "/home/poflynn/src/hardware-monorepo/.venv",
+    python_path = ["/home/poflynn/src/hardware-monorepo/common_hdl_lib/riscv/tb"],
+)
+
+verilator_model(
+    name = "cv32e40p_rtl_memory_model",
+    top_module = "cv32e40p_rtl_memory_benchmark",
+    deps = ["//common_hdl_lib/riscv:cv32e40p_rtl_memory_benchmark"],
+    compile_args = ["-Wno-BLKANDNBLK", "-Wno-fatal"],
+    rust_crate = "cv32e40p_rtl_memory_rs_dut",
+    visibility = ["PUBLIC"],
+)

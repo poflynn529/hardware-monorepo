@@ -1,0 +1,15 @@
+load("//buck2:system_verilog.bzl", "sv_library")
+
+sv_library(
+    name = "cv32e40p_obi_benchmark",
+    srcs = ["cv32e40p_obi_benchmark.sv"],
+    deps = ["//third_party_hdl/cv32e40p:cv32e40p"],
+    visibility = ["PUBLIC"],
+)
+
+sv_library(
+    name = "cv32e40p_rtl_memory_benchmark",
+    srcs = ["cv32e40p_rtl_memory_benchmark.sv"],
+    deps = [":cv32e40p_obi_benchmark"],
+    visibility = ["PUBLIC"],
+)
