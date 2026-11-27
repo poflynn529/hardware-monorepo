@@ -1,7 +1,7 @@
 ## Build System
 
 This repo uses Buck2 as its build system.
-Python packages are provided by uv.
+Simulation testbenches are Rust binaries built against `testbench_lib/framework`.
 
 - Build a target: `buck2 build //path/to:target`
 - Run a test: `buck2 build //path/to/tb:test_name`

@@ -1,9 +1,5 @@
-.venv
 .data
 .Xil
-__pycache__/
 *.fst
-results.xml
-hardware_monorepo.egg-info
 buck-out/
 rust/target/
